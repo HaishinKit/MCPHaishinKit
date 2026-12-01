@@ -105,3 +105,43 @@ import Testing
         await server.stop()
     }
 }
+
+@Test func stopDuringStartupDoesNotLoseRestartedListener() async throws {
+    let config = try McpServer.Configuration(port: UInt16.random(in: 40000...50000))
+    let server = McpServer(configuration: config)
+    for _ in 0..<12 {
+        let first = Task { try await server.start() }
+        await Task.yield()
+        await server.stop()
+        try await server.start()
+        _ = try? await first.value
+        var request = URLRequest(url: server.endpoint)
+        request.timeoutInterval = 3; request.httpMethod = "POST"
+        let (_,response) = try await URLSession.shared.data(for: request)
+        #expect((response as? HTTPURLResponse)?.statusCode == 401)
+        await server.stop()
+    }
+}
+
+@Test func clearedFrameCannotBeRestoredByLateCallback() throws {
+    let stream = RTMPStream(connection: RTMPConnection())
+    let capture = FrameCapture()
+    var pixel: CVPixelBuffer?
+    #expect(CVPixelBufferCreate(nil,64,64,kCVPixelFormatType_32BGRA,nil,&pixel) == kCVReturnSuccess)
+    let image = try #require(pixel)
+    var format: CMVideoFormatDescription?
+    #expect(CMVideoFormatDescriptionCreateForImageBuffer(allocator:nil,imageBuffer:image,formatDescriptionOut:&format) == noErr)
+    var timing = CMSampleTimingInfo(duration:CMTime(value:1,timescale:30),presentationTimeStamp:.zero,decodeTimeStamp:.invalid)
+    var sample: CMSampleBuffer?
+    #expect(CMSampleBufferCreateReadyWithImageBuffer(allocator:nil,imageBuffer:image,formatDescription:try #require(format),sampleTiming:&timing,sampleBufferOut:&sample) == noErr)
+    let video = try #require(sample)
+    capture.stream(stream,didOutput:video)
+    #expect(try capture.capture().isError != true)
+    capture.clear()
+    capture.stream(stream,didOutput:video)
+    #expect(throws:(any Error).self) { try capture.capture() }
+    capture.activate()
+    #expect(throws:(any Error).self) { try capture.capture() }
+    capture.stream(stream,didOutput:video)
+    #expect(try capture.capture().isError != true)
+}

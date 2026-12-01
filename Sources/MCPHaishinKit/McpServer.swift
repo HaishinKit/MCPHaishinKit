@@ -29,6 +29,11 @@ public actor McpServer {
     public nonisolated let endpoint: URL
     private var tools: [String: (Tool, Handler)] = [:]
     private var listener: NWListener?
+    private var startup: Task<Void, any Error>?
+    private var generation = UUID()
+    private var termination: Task<Void, Never>?
+    private var stopping: Task<Void, Never>?
+    private var stoppingID: UUID?
     private var connections: [UUID: NWConnection] = [:]
     private let queue = DispatchQueue(label: "com.haishinkit.mcp.http")
 
@@ -49,29 +54,68 @@ public actor McpServer {
     /// Opens only 127.0.0.1. Repeated calls while running are harmless.
     /// - Throws: Network listener errors. Call `stop()` when the owning application closes.
     public func start() async throws {
+        if let stopping {
+            let operation = stoppingID
+            await stopping.value
+            if stoppingID == operation { self.stopping = nil; stoppingID = nil }
+        }
+        if let startup {
+            let operation = generation
+            try await startup.value
+            guard generation == operation else { throw CancellationError() }
+            return
+        }
         guard listener == nil else { return }
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: configuration.port)!)
         let newListener = try NWListener(using: parameters)
-        listener = newListener
-        newListener.newConnectionHandler = { [weak self] connection in Task { await self?.accept(connection) } }
-        do {
+        let operation = UUID(); generation = operation; listener = newListener
+        newListener.newConnectionHandler = { [weak self] connection in Task { await self?.accept(connection, generation: operation) } }
+        let queue = self.queue
+        let ended = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        termination = Task { for await _ in ended.stream { return } }
+        let pending = Task {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                 let gate = StartupGate(continuation)
                 newListener.stateUpdateHandler = { state in
-                    switch state { case .ready: gate.finish(nil); case .failed(let error): gate.finish(error); case .cancelled: gate.finish(CancellationError()); default: break }
+                    switch state {
+                    case .ready: gate.finish(nil)
+                    case .failed(let error): gate.finish(error); ended.continuation.yield(()); ended.continuation.finish()
+                    case .cancelled: gate.finish(CancellationError()); ended.continuation.yield(()); ended.continuation.finish()
+                    default: break
+                    }
                 }
                 newListener.start(queue: queue)
             }
-        } catch { newListener.cancel(); listener = nil; throw error }
+        }
+        startup = pending
+        do {
+            try await pending.value
+            guard generation == operation else { throw CancellationError() }
+            startup = nil
+        } catch {
+            newListener.cancel()
+            if generation == operation { listener = nil; startup = nil }
+            throw error
+        }
     }
-    /// Cancels the listener and all owned connections. Tools remain registered for restart.
-    public func stop() {
-        listener?.cancel(); listener = nil
+    /// Cancels pending startup, the listener and all owned connections. Tools remain registered for restart.
+    public func stop() async {
+        if let stopping { await stopping.value; return }
+        let listener = self.listener, startup = self.startup, termination = self.termination
+        generation = UUID(); self.listener = nil; self.startup = nil; self.termination = nil
+        let operation = UUID(); stoppingID = operation
+        let pending = Task {
+            listener?.cancel(); startup?.cancel()
+            await termination?.value
+        }
+        stopping = pending
         connections.values.forEach { $0.cancel() }; connections.removeAll()
+        await pending.value
+        if stoppingID == operation { stopping = nil; stoppingID = nil }
     }
-    private func accept(_ connection: NWConnection) {
-        guard listener != nil, connections.count < 16 else { connection.cancel(); return }
+    private func accept(_ connection: NWConnection, generation: UUID) {
+        guard self.generation == generation, listener != nil, connections.count < 16 else { connection.cancel(); return }
         let id = UUID(); connections[id] = connection
         connection.start(queue: queue)
         Task { [weak self] in
