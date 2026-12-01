@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/HaishinKit/MCPHaishinKit/actions/workflows/ci.yml/badge.svg)](https://github.com/HaishinKit/MCPHaishinKit/actions/workflows/ci.yml)
 ![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-orange)
-[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE.md)
+[![BSD 3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE.md)
 
 Optional MCP tools for HaishinKit Swift, using the official MCP Swift SDK.
 Requires macOS 13, iOS/tvOS/Mac Catalyst 16, or visionOS 1.3 and later.
