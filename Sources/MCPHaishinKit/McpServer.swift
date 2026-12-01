@@ -223,7 +223,12 @@ extension McpServer {
                 "quality": .object(["type": .string("integer"), "minimum": .int(1), "maximum": .int(100)])
             ]), "additionalProperties": .bool(false)
         ]))) { arguments in
-            try await Task.detached {
+            guard Set(arguments.keys).isSubset(of: ["maxWidth", "quality"]),
+                  arguments["maxWidth"] == nil || arguments["maxWidth"]?.intValue != nil,
+                  arguments["quality"] == nil || arguments["quality"]?.intValue != nil else {
+                throw MCPError.invalidParams("Capture arguments must be known integer fields")
+            }
+            return try await Task.detached {
                 try capture.capture(maxWidth: arguments["maxWidth"]?.intValue ?? 1280, quality: arguments["quality"]?.intValue ?? 85)
             }.value
         }

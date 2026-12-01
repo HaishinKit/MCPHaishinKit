@@ -123,7 +123,7 @@ import Testing
     }
 }
 
-@Test func clearedFrameCannotBeRestoredByLateCallback() throws {
+@Test func clearedFrameCannotBeRestoredByLateCallback() async throws {
     let stream = RTMPStream(connection: RTMPConnection())
     let capture = FrameCapture()
     var pixel: CVPixelBuffer?
@@ -144,4 +144,41 @@ import Testing
     #expect(throws:(any Error).self) { try capture.capture() }
     capture.stream(stream,didOutput:video)
     #expect(try capture.capture().isError != true)
+}
+
+@Test func concurrentStartReportsBindFailureToEveryCaller() async throws {
+    let configuration = try McpServer.Configuration(port:UInt16.random(in:40000...50000))
+    let blocker = McpServer(configuration:configuration)
+    try await blocker.start()
+    let candidate = McpServer(configuration:configuration)
+    let first = Task { do { try await candidate.start(); return true } catch { return false } }
+    let second = Task { do { try await candidate.start(); return true } catch { return false } }
+    #expect(await first.value == false)
+    #expect(await second.value == false)
+    await candidate.stop(); await blocker.stop()
+}
+
+@Test func builtInCaptureRejectsMalformedArguments() async throws {
+    let configuration = try McpServer.Configuration()
+    let server = McpServer(configuration:configuration)
+    let capture = FrameCapture()
+    var pixel: CVPixelBuffer?
+    #expect(CVPixelBufferCreate(nil,64,64,kCVPixelFormatType_32BGRA,nil,&pixel) == kCVReturnSuccess)
+    let image = try #require(pixel)
+    var format: CMVideoFormatDescription?
+    #expect(CMVideoFormatDescriptionCreateForImageBuffer(allocator:nil,imageBuffer:image,formatDescriptionOut:&format) == noErr)
+    var timing = CMSampleTimingInfo(duration:CMTime(value:1,timescale:30),presentationTimeStamp:.zero,decodeTimeStamp:.invalid)
+    var sample: CMSampleBuffer?
+    #expect(CMSampleBufferCreateReadyWithImageBuffer(allocator:nil,imageBuffer:image,formatDescription:try #require(format),sampleTiming:&timing,sampleBufferOut:&sample) == noErr)
+    capture.stream(RTMPStream(connection:RTMPConnection()),didOutput:try #require(sample))
+    try await server.addCaptureTools(capture)
+    let headers = ["Host":"127.0.0.1:8080", "Authorization":"Bearer " + configuration.bearerToken, "Content-Type":"application/json", "Accept":"application/json"]
+    for arguments in ["{\"unknown\":1}", "{\"quality\":\"high\"}", "{\"maxWidth\":null}"] {
+        let body = Data("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"capture_frame\",\"arguments\":\(arguments)}}".utf8)
+        let response = await server.handle(HTTPRequest(method:"POST",headers:headers,body:body,path:"/mcp"))
+        let data = try #require(response.bodyData)
+        let raw = try JSONSerialization.jsonObject(with:data)
+        let object = try #require(raw as? [String:Any])
+        #expect((object["result"] as? [String:Any])?["isError"] as? Bool == true)
+    }
 }

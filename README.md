@@ -5,7 +5,7 @@ Swift SDK 0.12.0 with authenticated Streamable HTTP on IPv4 loopback.
 
 ## 📦 Local development
 
-Requires Swift 6.1+, macOS 13, iOS/tvOS/Mac Catalyst 16, or visionOS 1.
+Requires Swift 6.2+, macOS 13, iOS/tvOS/Mac Catalyst 16, or visionOS 1.3.
 This local prototype references the adjacent `../swift-mcp` checkout. No remote
 repository or release is available yet. Add this directory as a local Swift package
 and link the `MCPHaishinKit` product. Existing HaishinKit minimum OS versions are unchanged.

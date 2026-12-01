@@ -20,7 +20,8 @@ public final class FrameCapture: StreamOutput, MediaMixerOutput, @unchecked Send
     private var image: CVPixelBuffer?
     /// Creates an empty frame source; no devices or capture are started.
     public init() {}
-    /// Discards retained pixels, including when permission to capture is revoked.
+    /// Discards retained pixels and rejects subsequent callbacks until `activate()` is called.
+    /// Use this when permission to capture is revoked.
     public func clear() { lock.lock(); active = false; generation += 1; image = nil; lock.unlock() }
     /// Reapproves this output after detachment/clear. Call before attaching a new source.
     /// Discards the old frame and invalidates any earlier JPEG conversion.

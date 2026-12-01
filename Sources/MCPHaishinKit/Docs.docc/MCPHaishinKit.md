@@ -4,7 +4,7 @@ Expose application-approved HaishinKit tools through an authenticated local MCP 
 
 ## Overview
 
-Create a ``McpServer`` with explicit ``McpServer/Configuration-swift.struct``, register tools before starting,
+Create a ``McpServer`` with explicit ``McpServer/Configuration``, register tools before starting,
 and share its instance token only with an approved local client. Start and stop the
 server with your controller. No devices are started by this module. The application
 must attach ``FrameCapture`` to an approved mixer or receive stream, then detach and
