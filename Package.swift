@@ -1,0 +1,15 @@
+// swift-tools-version:6.1
+import PackageDescription
+let package = Package(
+    name: "MCPHaishinKit",
+    platforms: [.macOS(.v13), .iOS(.v16), .tvOS(.v16), .macCatalyst(.v16), .visionOS(.v1)],
+    products: [.library(name: "MCPHaishinKit", targets: ["MCPHaishinKit"])],
+    dependencies: [
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.0"),
+        .package(name: "HaishinKit", path: "../swift-mcp")
+    ],
+    targets: [
+        .target(name: "MCPHaishinKit", dependencies: [.product(name: "MCP", package: "swift-sdk"), .product(name: "HaishinKit", package: "HaishinKit")]),
+        .testTarget(name: "MCPHaishinKitTests", dependencies: ["MCPHaishinKit", .product(name: "RTMPHaishinKit", package: "HaishinKit")])
+    ]
+)
