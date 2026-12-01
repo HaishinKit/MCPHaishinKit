@@ -100,10 +100,11 @@ public final class PlaybackMetrics: StreamOutput, @unchecked Sendable {
                     windows += 1; var passed = true
                     for channel in 0..<2 {
                         let rms = sqrt(windowEnergy[channel]/Double(windowFrames))
-                        let fraction = windowEnergy[channel] > 0 ? (0..<5).map { offset in
+                        let candidates = (0..<5).map { offset in
                             let index = channel*5+offset
                             return 2*(real[index]*real[index]+imaginary[index]*imaginary[index])/(Double(windowFrames)*windowEnergy[channel])
-                        }.max() ?? 0 : 0
+                        }
+                        let fraction: Double = windowEnergy[channel] > 0 ? (candidates.max() ?? 0) : 0
                         minRMS[channel] = min(minRMS[channel] ?? rms, rms); minFraction[channel] = min(minFraction[channel] ?? fraction, fraction)
                         passed = passed && rms >= 0.005 && fraction >= 0.25
                     }
