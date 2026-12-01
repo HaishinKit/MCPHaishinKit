@@ -1,5 +1,5 @@
 {
-  "originHash" : "304150011166dbe097fd9333c247500d1c66c305e44cb4e4fff92bbfba7984f8",
+  "originHash" : "83dfc5062ebfa54527cf15ca51a671a64655cb230301a8d5625526d0f9202a14",
   "pins" : [
     {
       "identity" : "eventsource",
@@ -89,6 +89,24 @@
       "state" : {
         "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
         "version" : "1.7.7"
+      }
+    },
+    {
+      "identity" : "swift-docc-plugin",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-docc-plugin",
+      "state" : {
+        "revision" : "647c708be89f834fa6a6d4945442793a77ddf5b6",
+        "version" : "1.5.0"
+      }
+    },
+    {
+      "identity" : "swift-docc-symbolkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-docc-symbolkit",
+      "state" : {
+        "revision" : "b45d1f2ed151d057b54504d653e0da5552844e34",
+        "version" : "1.0.0"
       }
     },
     {

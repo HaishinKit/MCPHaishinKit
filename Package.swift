@@ -5,6 +5,7 @@ let package = Package(
     platforms: [.macOS(.v13), .iOS(.v16), .tvOS(.v16), .macCatalyst(.v16), .visionOS("1.3")],
     products: [.library(name: "MCPHaishinKit", targets: ["MCPHaishinKit"])],
     dependencies: [
+        .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.4.5"),
         .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.0"),
         .package(name: "HaishinKit", path: "../swift-mcp")
     ],
