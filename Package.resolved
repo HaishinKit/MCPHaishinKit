@@ -1,5 +1,5 @@
 {
-  "originHash" : "83dfc5062ebfa54527cf15ca51a671a64655cb230301a8d5625526d0f9202a14",
+  "originHash" : "7ecfeffc426405164ddcba385f0224871c0d74cb005835c2a0b2489ef60759d8",
   "pins" : [
     {
       "identity" : "eventsource",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "c3c9534a38895f13a6fd929ea18619c97f889631",
         "version" : "1.6.1"
+      }
+    },
+    {
+      "identity" : "haishinkit.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/HaishinKit/HaishinKit.swift.git",
+      "state" : {
+        "revision" : "18f8d724860ff56f67c4fe7a16412a4413b3a6d4",
+        "version" : "2.3.3"
       }
     },
     {

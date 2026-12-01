@@ -7,10 +7,10 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.4.5"),
         .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", exact: "0.12.0"),
-        .package(name: "HaishinKit", path: "../swift-mcp")
+        .package(url: "https://github.com/HaishinKit/HaishinKit.swift.git", from: "2.3.3")
     ],
     targets: [
-        .target(name: "MCPHaishinKit", dependencies: [.product(name: "MCP", package: "swift-sdk"), .product(name: "HaishinKit", package: "HaishinKit")]),
-        .testTarget(name: "MCPHaishinKitTests", dependencies: ["MCPHaishinKit", .product(name: "RTMPHaishinKit", package: "HaishinKit")])
+        .target(name: "MCPHaishinKit", dependencies: [.product(name: "MCP", package: "swift-sdk"), .product(name: "HaishinKit", package: "HaishinKit.swift")]),
+        .testTarget(name: "MCPHaishinKitTests", dependencies: ["MCPHaishinKit", .product(name: "RTMPHaishinKit", package: "HaishinKit.swift")])
     ]
 )

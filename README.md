@@ -1,51 +1,51 @@
 # 🔌 MCPHaishinKit
 
-Optional, application-owned MCP tools for HaishinKit Swift. Uses the official MCP
-Swift SDK 0.12.0 with authenticated Streamable HTTP on IPv4 loopback.
+[![CI](https://github.com/HaishinKit/MCPHaishinKit/actions/workflows/ci.yml/badge.svg)](https://github.com/HaishinKit/MCPHaishinKit/actions/workflows/ci.yml)
+![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-orange)
+[![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE.md)
 
-## 📦 Local development
+Optional MCP tools for HaishinKit Swift, using the official MCP Swift SDK.
+Requires macOS 13, iOS/tvOS/Mac Catalyst 16, or visionOS 1.3 and later.
+The core HaishinKit package retains its existing platform minimums.
 
-Requires Swift 6.2+, macOS 13, iOS/tvOS/Mac Catalyst 16, or visionOS 1.3.
-This local prototype references the adjacent `../swift-mcp` checkout. No remote
-repository or release is available yet. Add this directory as a local Swift package
-and link the `MCPHaishinKit` product. Existing HaishinKit minimum OS versions are unchanged.
+## 📦 Installation
+
+No release tag is available yet. For development, add this Swift package and link
+its `MCPHaishinKit` product:
 
 ```swift
-import MCPHaishinKit
-let capture = FrameCapture()
-let server = McpServer(configuration: try .init())
-try await server.addCaptureTools(capture)
-// Attach capture to an application-approved mixer or playback stream.
-try await server.start()
-// Share configuration.bearerToken through trusted application UI, never a URL.
-// When the owning controller ends: detach the output, clear it, and stop the server.
+.package(url: "https://github.com/HaishinKit/MCPHaishinKit.git", branch: "main")
 ```
 
-## 🎛️ Capabilities
+The package depends on HaishinKit Swift 2.3.3 or later. Pin a tested commit when
+reproducibility is required; a development branch is not a versioned release.
 
-- Official MCP tools, JSON responses, application-defined tool registration.
-- JPEG capture from one explicitly attached composition/playback output.
-- Opt-in bounded playback video/PCM metrics and L440/R880 test-tone checks.
-- Debug and Release support; no automatic device capture, permission requests, or logging.
+## 🎛️ Features
 
-The application owns approval, lifecycle and thread isolation. The listener accepts
-only IPv4 loopback, exact local Host headers and bearer authentication; all Origin
-headers are rejected. Browser/LAN exposure, SSE sessions, OAuth and TLS termination
-are outside this API. Each active window/server needs its own port.
+- Authenticated MCP Streamable HTTP on IPv4 loopback.
+- Application-approved JPEG capture from composition or playback output.
+- Application-owned tool registration and explicit server lifecycle.
+- Opt-in numerical playback video/PCM and stereo test-tone measurements.
+- Debug and Release support without automatic device capture or credential logging.
 
-Playback metrics observe paced StreamOutput video and PCM after AudioPlayer enqueue.
-They do not measure pre-scheduling decoder callbacks, physical display/speakers,
-perceptual sync or one-way latency. Missing measurements remain null. Tone checks
-measure complete one-second PCM content windows, not packet-PTS continuity.
+See the [API guide](Sources/MCPHaishinKit/Docs.docc/MCPHaishinKit.md) for lifecycle,
+authentication and observation boundaries. CI generates the full DocC reference as
+a downloadable `package-validation` artifact. Playback metrics do not establish
+physical display/speaker output, perceptual A/V sync or one-way latency.
 
-## 🖥️ macOS sample
+## 🖥️ Examples
 
-The adjacent Swift example workspace references this local package. Its ordinary
-Publish/Playback screens expose stream control, generated-signal recording and
-measurements in both Debug and Release. The Debug settings page shows the endpoint
-and offers a token-copy button. This is a sample endpoint, not a hosted MCP service.
+The HaishinKit Swift [macOS sample](https://github.com/HaishinKit/HaishinKit.swift/tree/main/Examples)
+provides the integration entry point. Its MCP integration is being developed
+separately; check the sample revision before assuming these tools are included.
+The sample adapter controls the normal Publish/Playback models rather than a
+separate test pipeline.
 
-The current adapter uses port 18081 and retains MCP destinations in memory without
-changing saved connection preferences. HTTP bearer signaling is explicitly rejected
-until the Swift HTTP session supports it. RTMP/SRT and unauthenticated WHIP/WHEP use
-the normal session builder. Inspect each tool schema for arguments.
+## 🧪 Development
+
+Use the Xcode version in `.xcode-version`:
+
+```sh
+ruby scripts/with_xcode.rb swift test
+ruby scripts/with_xcode.rb swift build -c release
+```
